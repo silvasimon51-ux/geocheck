@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GeoCheck" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>GeoCheck — Checklist Tactile iOS</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --card: #172033;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.18);
+      --accent: #38bdf8;
+      --accent-2: #10b981;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at top left, #1d4ed8 0%, #0f172a 32%, var(--bg) 70%);
+      color: var(--text);
+      font-family: "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      padding-top: var(--safe-top);
+      padding-bottom: calc(74px + var(--safe-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    body.edit-mode .topbar { border-bottom-color: rgba(245, 158, 11, 0.7); }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-badge {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+    }
+    .brand-title { font-size: 15px; font-weight: 800; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    button.active, button.edit-toggle.active {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0b1120;
+      border-color: transparent;
+    }
+    button.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.35); color: #fecdd3; }
+
+    /* Summary strip */
+    .stats-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      background: rgba(17, 24, 39, 0.78);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .stats-strip strong { color: #6ee7b7; }
+    .bar-wrap {
+      flex: 1; height: 8px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2); overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    /* Main content */
+    .content { padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 12px; }
+
+    .country-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.94), rgba(15, 23, 42, 0.94));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .country-top { display: flex; align-items: center; gap: 14px; }
+    .flag-hero {
+      width: 64px; height: 44px; object-fit: cover; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.22); background: var(--panel-2); flex-shrink: 0;
+    }
+    .country-name { margin: 0; font-size: 21px; font-weight: 800; }
+    .country-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .country-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Isolated Edit Mode */
+    .edit-box {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: 16px;
+      padding: 14px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    body.edit-mode .edit-box { display: flex; }
+    .edit-box input, .edit-box select {
+      width: 100%; min-height: 42px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .edit-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sub-edit-btns { display: none; gap: 6px; margin-left: auto; }
+    body.edit-mode .sub-edit-btns { display: inline-flex; }
+    .mini { min-height: 34px; padding: 0 9px; font-size: 12px; border-radius: 9px; }
+
+    /* Touch-friendly subdivisions */
+    .sub-list { display: flex; flex-direction: column; gap: 8px; }
+    .sub-row {
+      display: flex; align-items: center; gap: 12px;
+      min-height: 52px; padding: 10px 14px;
+      border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .sub-row.checked { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45); }
+    .sub-row input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent-2); flex-shrink: 0; }
+    .sub-title { font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .sub-row.checked .sub-title { color: #a7f3d0; }
+
+    /* Country Picker Drawer (mobile-first) */
+    .drawer-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 40;
+      background: rgba(2, 6, 23, 0.72); backdrop-filter: blur(4px);
+    }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; left: 0; right: 0; bottom: 0; top: 12vh; z-index: 50;
+      background: var(--panel); border-top-left-radius: 22px; border-top-right-radius: 22px;
+      border-top: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      transform: translateY(100%); transition: transform 0.22s ease;
+      padding-bottom: calc(14px + var(--safe-bottom));
+    }
+    .drawer.open { transform: translateY(0); }
+    .drawer-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .drawer-search {
+      width: 100%; min-height: 44px; padding: 0 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px;
+    }
+    .filter-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .drawer-list { overflow-y: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .drawer-item {
+      display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 12px;
+      min-height: 54px; padding: 8px 12px; border-radius: 14px;
+      background: var(--card); border: 1px solid transparent; cursor: pointer;
+    }
+    .drawer-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    .flag-sm { width: 32px; height: 22px; object-fit: cover; border-radius: 4px; background: var(--panel-2); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 10px calc(8px + var(--safe-bottom));
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      min-height: 48px; border: none; background: transparent; border-radius: 12px;
+      flex-direction: column; gap: 2px; font-size: 11px; padding: 4px;
+    }
+    .nav-btn.active { background: rgba(56, 189, 248, 0.16); color: #bae6fd; }
+    .nav-ico { font-size: 18px; line-height: 1; }
+
+    /* Backup sheet */
+    .backup-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🧭</div>
+        <div style="min-width:0">
+          <div class="brand-title" id="appTitle">GeoCheck Europe</div>
+          <div class="brand-sub" id="appSubtitle">PWA tactile iOS • Hors ligne</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="openDrawerBtn">🌍 Pays</button>
+        <button id="editModeBtn" class="edit-toggle" aria-label="Mode édition">✏️</button>
+      </div>
+    </header>
+
+    <div class="stats-strip">
+      <span><strong id="statCountries">0/0</strong> pays</span>
+      <div class="bar-wrap"><div class="bar-fill" id="statBar"></div></div>
+      <span><strong id="statSubs">0/0</strong></span>
+    </div>
+
+    <main class="content" id="contentView"></main>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-dataset="EU"><span class="nav-ico">🇪🇺</span><span>Europe</span></button>
+      <button class="nav-btn" data-dataset="AM"><span class="nav-ico">🌎</span><span>Amériques</span></button>
+      <button class="nav-btn" id="navDrawerBtn"><span class="nav-ico">📋</span><span>Liste</span></button>
+      <button class="nav-btn" data-dataset="BACKUP"><span class="nav-ico">💾</span><span>Sauvegarde</span></button>
+    </nav>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Choisir un pays</strong>
+        <button class="mini" id="closeDrawerBtn">Fermer ✕</button>
+      </div>
+      <input type="search" class="drawer-search" id="drawerSearch" placeholder="Rechercher un pays ou une subdivision..." />
+      <div class="filter-row" id="subFilters"></div>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+  </aside>
+
+  <script>
+    const EU_COUNTRIES = [
+      { id: "al", iso: "al", name: "Albanie", flag: "🇦🇱", eu: false, term: "Préfectures (Qarqe)", subs: ["Berat", "Dibër", "Durrës", "Elbasan", "Fier", "Gjirokastër", "Korçë", "Kukës", "Lezhë", "Shkodër", "Tirana", "Vlorë"] },
+      { id: "de", iso: "de", name: "Allemagne", flag: "🇩🇪", eu: true, term: "Länder", subs: ["Bade-Wurtemberg", "Bavière", "Berlin", "Brandebourg", "Brême", "Hambourg", "Hesse", "Mecklembourg-Poméranie-Occidentale", "Basse-Saxe", "Rhénanie-du-Nord-Westphalie", "Rhénanie-Palatinat", "Sarre", "Saxe", "Saxe-Anhalt", "Schleswig-Holstein", "Thuringe"] },
+      { id: "ad", iso: "ad", name: "Andorre", flag: "🇦🇩", eu: false, term: "Paroisses", subs: ["Andorre-la-Vieille", "Canillo", "Encamp", "Escaldes-Engordany", "La Massana", "Ordino", "Sant Julià de Lòria"] },
+      { id: "at", iso: "at", name: "Autriche", flag: "🇦🇹", eu: true, term: "États (Bundesländer)", subs: ["Burgenland", "Carinthie", "Basse-Autriche", "Haute-Autriche", "Salzbourg", "Styrie", "Tyrol", "Vorarlberg", "Vienne"] },
+      { id: "be", iso: "be", name: "Belgique", flag: "🇧🇪", eu: true, term: "Régions", subs: ["Région de Bruxelles-Capitale", "Région flamande", "Région wallonne"] },
+      { id: "by", iso: "by", name: "Biélorussie", flag: "🇧🇾", eu: false, term: "Voblasts & ville", subs: ["Brest", "Homiel", "Hrodna", "Mahiliow", "Minsk", "Minsk (ville)", "Vitsiebsk"] },
+      { id: "ba", iso: "ba", name: "Bosnie-Herzégovine", flag: "🇧🇦", eu: false, term: "Cantons (Fédération), entité & district", subs: ["Canton d'Una-Sana (USK)", "Canton de la Posavina (PK)", "Canton de Tuzla (TK)", "Canton de Zenica-Doboj (ZDK)", "Canton du Podrinje bosnien (BPK)", "Canton de Bosnie centrale (SBK)", "Canton d'Herzégovine-Neretva (HNK)", "Canton de l'Herzégovine occidentale (ŽZH)", "Canton de Sarajevo (KS)", "Canton 10 / Canton d'Herzégovine-Bosnie (HBŽ)", "République serbe de Bosnie (entité)", "District de Brčko"] },
+      { id: "bg", iso: "bg", name: "Bulgarie", flag: "🇧🇬", eu: true, term: "Oblasts", subs: ["Blagoevgrad", "Bourgas", "Dobritch", "Gabrovo", "Haskovo", "Kardjali", "Kiustendil", "Lovetch", "Montana", "Pazardjik", "Pernik", "Pleven", "Plovdiv", "Razgrad", "Roussé", "Choumen", "Silistra", "Sliven", "Smolyan", "Sofia-ville", "Sofia (province)", "Stara Zagora", "Targovichte", "Varna", "Veliko Tarnovo", "Vidin", "Vratsa", "Yambol"] },
+      { id: "cy", iso: "cy", name: "Chypre", flag: "🇨🇾", eu: true, term: "Districts", subs: ["Famagouste", "Kyrenia", "Larnaca", "Limassol", "Nicosie", "Paphos"] },
+      { id: "hr", iso: "hr", name: "Croatie", flag: "🇭🇷", eu: true, term: "Comitats (Županije)", subs: ["Bjelovar-Bilogora", "Brod-Posavina", "Dubrovnik-Neretva", "Istrie", "Karlovac", "Koprivnica-Križevci", "Krapina-Zagorje", "Lika-Senj", "Međimurje", "Osijek-Baranja", "Požega-Slavonie", "Primorje-Gorski Kotar", "Šibenik-Knin", "Sisak-Moslavina", "Split-Dalmatie", "Varaždin", "Virovitica-Podravina", "Vukovar-Syrmie", "Zadar", "Zagreb (comitat)", "Ville de Zagreb"] },
+      { id: "dk", iso: "dk", name: "Danemark", flag: "🇩🇰", eu: true, term: "Régions", subs: ["Hovedstaden", "Jutland du Nord", "Jutland du Sud", "Sjælland", "Syddanmark"] },
+      { id: "es", iso: "es", name: "Espagne", flag: "🇪🇸", eu: true, term: "Communautés autonomes", subs: ["Andalousie", "Aragon", "Asturies", "Îles Baléares", "Pays basque", "Canaries", "Cantabrie", "Castille-La Manche", "Castille-et-León", "Catalogne", "Estrémadure", "Galice", "La Rioja", "Madrid", "Murcie", "Navarre", "Communauté valencienne"] },
+      { id: "ee", iso: "ee", name: "Estonie", flag: "🇪🇪", eu: true, term: "Comtés (Maakonnad)", subs: ["Harju", "Hiiu", "Ida-Viru", "Järva", "Jõgeva", "Lääne", "Lääne-Viru", "Pärnu", "Põlva", "Rapla", "Saare", "Tartu", "Valga", "Viljandi", "Võru"] },
+      { id: "fi", iso: "fi", name: "Finlande", flag: "🇫🇮", eu: true, term: "Régions (Maakunnat)", subs: ["Carélie du Nord", "Carélie du Sud", "Finlande centrale", "Finlande du Sud-Ouest", "Finlande propre", "Kainuu", "Kanta-Häme", "Laponie", "Ostrobotnie", "Ostrobotnie centrale", "Ostrobotnie du Nord", "Ostrobotnie du Sud", "Päijät-Häme", "Pirkanmaa", "Satakunta", "Savonie du Nord", "Savonie du Sud", "Uusimaa", "Vallée de la Kymi", "Åland"] },
+      { id: "fr", iso: "fr", name: "France", flag: "🇫🇷", eu: true, term: "Régions", subs: ["Auvergne-Rhône-Alpes", "Bourgogne-Franche-Comté", "Bretagne", "Centre-Val de Loire", "Corse", "Grand Est", "Hauts-de-France", "Île-de-France", "Normandie", "Nouvelle-Aquitaine", "Occitanie", "Pays de la Loire", "Provence-Alpes-Côte d'Azur"] },
+      { id: "gr", iso: "gr", name: "Grèce", flag: "🇬🇷", eu: true, term: "Périphéries", subs: ["Attique", "Crète", "Égée-Méridionale", "Égée-Septentrionale", "Épire", "Grèce-Centrale", "Grèce-Occidentale", "Îles Ioniennes", "Macédoine-Centrale", "Macédoine-Orientale-et-Thrace", "Macédoine-Occidentale", "Péloponnèse", "Thessalie"] },
+      { id: "hu", iso: "hu", name: "Hongrie", flag: "🇭🇺", eu: true, term: "Comitats (Vármegyék) & Budapest", subs: ["Bács-Kiskun", "Baranya", "Békés", "Borsod-Abaúj-Zemplén", "Budapest", "Csongrád-Csanád", "Fejér", "Győr-Moson-Sopron", "Hajdú-Bihar", "Heves", "Jász-Nagykun-Szolnok", "Komárom-Esztergom", "Nógrád", "Pest", "Somogy", "Szabolcs-Szatmár-Bereg", "Tolna", "Vas", "Veszprém", "Zala"] },
+      { id: "ie", iso: "ie", name: "Irlande", flag: "🇮🇪", eu: true, term: "Provinces", subs: ["Connacht", "Leinster", "Munster", "Ulster"] },
+      { id: "is", iso: "is", name: "Islande", flag: "🇮🇸", eu: false, term: "Régions", subs: ["Austurland", "Höfuðborgarsvæðið", "Norðurland eystra", "Norðurland vestra", "Suðurland", "Suðurnes", "Vestfirðir", "Vesturland"] },
+      { id: "it", iso: "it", name: "Italie", flag: "🇮🇹", eu: true, term: "Régions", subs: ["Abruzzes", "Basilicate", "Calabre", "Campanie", "Émilie-Romagne", "Frioul-Vénétie Julienne", "Latium", "Ligurie", "Lombardie", "Marches", "Molise", "Piémont", "Pouilles", "Sardaigne", "Sicile", "Toscane", "Trentin-Haut-Adige", "Ombrie", "Vallée d'Aoste", "Vénétie"] },
+      { id: "xk", iso: "xk", name: "Kosovo", flag: "🇽🇰", eu: false, term: "Districts", subs: ["Ferizaj", "Gjakova", "Gjilan", "Mitrovica", "Peja", "Pristina", "Prizren"] },
+      { id: "lv", iso: "lv", name: "Lettonie", flag: "🇱🇻", eu: true, term: "Régions de planification", subs: ["Courlande", "Latgalie", "Riga", "Sémigalie", "Vidzeme"] },
+      { id: "li", iso: "li", name: "Liechtenstein", flag: "🇱🇮", eu: false, term: "Communes", subs: ["Balzers", "Eschen", "Gamprin", "Mauren", "Planken", "Ruggell", "Schaan", "Schellenberg", "Triesen", "Triesenberg", "Vaduz"] },
+      { id: "lt", iso: "lt", name: "Lituanie", flag: "🇱🇹", eu: true, term: "Apskritys", subs: ["Alytus", "Kaunas", "Klaipėda", "Marijampolė", "Panevėžys", "Šiauliai", "Tauragė", "Telšiai", "Utena", "Vilnius"] },
+      { id: "lu", iso: "lu", name: "Luxembourg", flag: "🇱🇺", eu: true, term: "Cantons", subs: ["Capellen", "Clervaux", "Diekirch", "Echternach", "Esch-sur-Alzette", "Grevenmacher", "Luxembourg", "Mersch", "Redange", "Remich", "Vianden", "Wiltz"] },
+      { id: "mk", iso: "mk", name: "Macédoine du Nord", flag: "🇲🇰", eu: false, term: "Régions statistiques", subs: ["Est", "Nord-Est", "Pélagonie", "Polog", "Skopje", "Sud-Est", "Sud-Ouest", "Vardar"] },
+      { id: "mt", iso: "mt", name: "Malte", flag: "🇲🇹", eu: true, term: "Régions", subs: ["Gozo", "Malte Nord", "Malte Sud-Est", "Port Central", "Région Nord"] },
+      { id: "md", iso: "md", name: "Moldavie", flag: "🇲🇩", eu: false, term: "Raions, municipalités & unités", subs: ["Anenii Noi", "Bălți", "Basarabeasca", "Briceni", "Cahul", "Călărași", "Cantemir", "Căușeni", "Chișinău", "Cimișlia", "Criuleni", "Dondușeni", "Drochia", "Dubăsari", "Edineț", "Fălești", "Florești", "Gagaouzie", "Glodeni", "Hîncești", "Ialoveni", "Leova", "Nisporeni", "Ocnița", "Orhei", "Rezina", "Rîșcani", "Sîngerei", "Șoldănești", "Soroca", "Ștefan Vodă", "Strășeni", "Taraclia", "Telenești", "Ungheni"] },
+      { id: "mc", iso: "mc", name: "Monaco", flag: "🇲🇨", eu: false, term: "Quartiers", subs: ["Fontvieille", "La Condamine", "Monaco-Ville", "Monte-Carlo"] },
+      { id: "me", iso: "me", name: "Monténégro", flag: "🇲🇪", eu: false, term: "Municipalités", subs: ["Andrijevica", "Bar", "Berane", "Bijelo Polje", "Budva", "Cetinje", "Danilovgrad", "Gusinje", "Herceg Novi", "Kolašin", "Kotor", "Mojkovac", "Nikšić", "Petnjica", "Plav", "Pljevlja", "Plužine", "Podgorica", "Rožaje", "Šavnik", "Tivat", "Tuzi", "Ulcinj", "Žabljak"] },
+      { id: "no", iso: "no", name: "Norvège", flag: "🇳🇴", eu: false, term: "Comtés (Fylker)", subs: ["Agder", "Akershus", "Buskerud", "Finnmark", "Innlandet", "Møre og Romsdal", "Nordland", "Oslo", "Østfold", "Rogaland", "Telemark", "Troms", "Trøndelag", "Vestfold", "Vestland"] },
+      { id: "nl", iso: "nl", name: "Pays-Bas", flag: "🇳🇱", eu: true, term: "Provinces", subs: ["Brabant-Septentrional", "Drenthe", "Flevoland", "Frise", "Gueldre", "Groningue", "Limbourg", "Hollande-Méridionale", "Hollande-Septentrionale", "Overijssel", "Utrecht", "Zélande"] },
+      { id: "pl", iso: "pl", name: "Pologne", flag: "🇵🇱", eu: true, term: "Voïvodies", subs: ["Basse-Silésie", "Couïavie-Poméranie", "Grande-Pologne", "Łódź", "Lublin", "Lubusz", "Petite-Pologne", "Mazovie", "Opole", "Bass Carpates", "Podlachie", "Poméranie", "Silésie", "Sainte-Croix", "Varmie-Mazurie", "Poméranie-Occidentale"] },
+      { id: "pt", iso: "pt", name: "Portugal", flag: "🇵🇹", eu: true, term: "Districts & régions autonomes", subs: ["Aveiro", "Açores", "Beja", "Braga", "Bragance", "Castelo Branco", "Coimbra", "Évora", "Faro", "Guarda", "Leiria", "Lisbonne", "Madère", "Portalegre", "Porto", "Santarém", "Setúbal", "Viana do Castelo", "Vila Real", "Viseu"] },
+      { id: "ro", iso: "ro", name: "Roumanie", flag: "🇷🇴", eu: true, term: "Județe & Bucarest", subs: ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "Bucarest", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"] },
+      { id: "gb", iso: "gb", name: "Royaume-Uni", flag: "🇬🇧", eu: false, term: "Nations constitutives", subs: ["Angleterre", "Écosse", "Irlande du Nord", "Pays de Galles"] },
+      { id: "ru", iso: "ru", name: "Russie", flag: "🇷🇺", eu: false, term: "Sujets fédéraux (aperçu)", subs: ["Moscou", "Saint-Pétersbourg", "Oblast de Moscou", "Oblast de Léningrad", "Kraï de Krasnodar", "République du Tatarstan", "Oblast de Sverdlovsk", "République de Bachkirie"] },
+      { id: "sm", iso: "sm", name: "Saint-Marin", flag: "🇸🇲", eu: false, term: "Castelli", subs: ["Acquaviva", "Borgo Maggiore", "Chiesanuova", "Domagnano", "Faetano", "Fiorentino", "Montegiardino", "Saint-Marin", "Serravalle"] },
+      { id: "rs", iso: "rs", name: "Serbie", flag: "🇷🇸", eu: false, term: "Districts & provinces", subs: ["Belgrade", "Bor", "Braničevo", "Jablanica", "Kolubara", "Mačva", "Moravica", "Nišava", "Pčinja", "Pirot", "Podunavlje", "Pomoravlje", "Rasina", "Raška", "Šumadija", "Toplica", "Voïvodine", "Zaječar", "Zlatibor"] },
+      { id: "sk", iso: "sk", name: "Slovaquie", flag: "🇸🇰", eu: true, term: "Régions (Kraje)", subs: ["Bratislava", "Trnava", "Trenčín", "Nitra", "Žilina", "Banská Bystrica", "Prešov", "Košice"] },
+      { id: "si", iso: "si", name: "Slovénie", flag: "🇸🇮", eu: true, term: "Régions statistiques", subs: ["Carinthie", "Drave", "Gorizia", "Littoral-Carniole intérieure", "Carniole-Basse", "Carniole-Haute", "Mura", "Savinja", "Posavje", "Europe du Sud-Est", "Slovénie centrale", "Podravje"] },
+      { id: "se", iso: "se", name: "Suède", flag: "🇸🇪", eu: true, term: "Comtés (Län)", subs: ["Blekinge", "Dalécarlie", "Gotland", "Gävleborg", "Halland", "Jämtland", "Jönköping", "Kalmar", "Kronoberg", "Norrbotten", "Scanie", "Stockholm", "Södermanland", "Uppsala", "Värmland", "Västerbotten", "Västernorrland", "Västmanland", "Örebro", "Östergötland"] },
+      { id: "ch", iso: "ch", name: "Suisse", flag: "🇨🇭", eu: false, term: "Cantons", subs: ["Argovie", "Appenzell Rhodes-Extérieures", "Appenzell Rhodes-Intérieures", "Bâle-Campagne", "Bâle-Ville", "Berne", "Fribourg", "Genève", "Glaris", "Grisons", "Jura", "Lucerne", "Neuchâtel", "Nidwald", "Obwald", "Saint-Gall", "Schaffhouse", "Schwytz", "Soleure", "Thurgovie", "Tessin", "Uri", "Valais", "Vaud", "Zoug", "Zurich"] },
+      { id: "ua", iso: "ua", name: "Ukraine", flag: "🇺🇦", eu: false, term: "Oblasts, république & villes", subs: ["Cherkasy", "Chernihiv", "Chernivtsi", "Dnipropetrovsk", "Donetsk", "Ivano-Frankivsk", "Kharkiv", "Kherson", "Khmelnytskyi", "Kirovohrad", "Kyiv", "Kyiv (ville)", "Luhansk", "Lviv", "Mykolaïv", "Odessa", "Poltava", "Rivne", "Sébastopol", "Sumy", "Ternopil", "Vinnytsia", "Volhynie", "Zakarpattia", "Zaporijjia", "Zhytomyr"] },
+      { id: "va", iso: "va", name: "Vatican", flag: "🇻🇦", eu: false, term: "Cité-État", subs: ["Cité du Vatican"] }
+    ];
+    const EU_INITIAL_SAVE = {"checkedSubs": {"al": ["Berat", "Dibër", "Durrës", "Elbasan", "Fier", "Gjirokastër", "Korçë", "Kukës", "Lezhë", "Shkodër", "Tirana", "Vlorë"], "de": ["Bade-Wurtemberg", "Bavière", "Berlin", "Brandebourg", "Brême", "Hambourg", "Hesse", "Mecklembourg-Poméranie-Occidentale", "Basse-Saxe", "Rhénanie-du-Nord-Westphalie", "Rhénanie-Palatinat", "Sarre", "Saxe", "Saxe-Anhalt", "Schleswig-Holstein", "Thuringe"], "ad": ["Andorre-la-Vieille", "Canillo", "Encamp", "Escaldes-Engordany", "La Massana", "Ordino", "Sant Julià de Lòria"], "at": ["Salzbourg", "Styrie", "Vienne", "Vorarlberg"], "be": [], "by": ["Mahiliow"], "ba": [], "bg": [], "cy": [], "hr": [], "dk": [], "es": [], "ee": [], "fi": [], "fr": [], "gr": [], "hu": [], "ie": [], "is": [], "it": [], "xk": [], "lv": [], "li": [], "lt": [], "lu": [], "mk": [], "mt": [], "md": [], "mc": [], "me": [], "no": [], "nl": [], "pl": [], "pt": [], "ro": [], "gb": [], "ru": [], "sm": [], "rs": [], "sk": [], "si": [], "se": [], "ch": [], "ua": [], "va": []}, "checkedCountries": {"al": true, "de": true, "ad": true, "at": false, "be": false, "by": false, "ba": false, "bg": false, "cy": false, "hr": false, "dk": false, "es": false, "ee": false, "fi": false, "fr": false, "gr": false, "hu": false, "ie": false, "is": false, "it": false, "xk": false, "lv": false, "li": false, "lt": false, "lu": false, "mk": false, "mt": false, "md": false, "mc": false, "me": false, "no": false, "nl": false, "pl": false, "pt": false, "ro": false, "gb": false, "ru": false, "sm": false, "rs": false, "sk": false, "si": false, "se": false, "ch": false, "ua": false, "va": false}};
+    const AM_COUNTRIES = [
+      // Amérique centrale (7)
+      { id: "bz", iso: "bz", name: "Belize", flag: "🇧🇿", region: "CA", regionLabel: "Amérique centrale", term: "Districts", subs: ["Belize", "Cayo", "Corozal", "Orange Walk", "Stann Creek", "Toledo"] },
+      { id: "cr", iso: "cr", name: "Costa Rica", flag: "🇨🇷", region: "CA", regionLabel: "Amérique centrale", term: "Provinces", subs: ["Alajuela", "Cartago", "Guanacaste", "Heredia", "Limón", "Puntarenas", "San José"] },
+      { id: "sv", iso: "sv", name: "Salvador", flag: "🇸🇻", region: "CA", regionLabel: "Amérique centrale", term: "Départements", subs: ["Ahuachapán", "Cabañas", "Chalatenango", "Cuscatlán", "La Libertad", "La Paz", "La Unión", "Morazán", "San Miguel", "San Salvador", "San Vicente", "Santa Ana", "Sonsonate", "Usulután"] },
+      { id: "gt", iso: "gt", name: "Guatemala", flag: "🇬🇹", region: "CA", regionLabel: "Amérique centrale", term: "Départements", subs: ["Alta Verapaz", "Baja Verapaz", "Chimaltenango", "Chiquimula", "El Progreso", "Escuintla", "Guatemala", "Huehuetenango", "Izabal", "Jalapa", "Jutiapa", "Petén", "Quetzaltenango", "Quiché", "Retalhuleu", "Sacatepéquez", "San Marcos", "Santa Rosa", "Sololá", "Suchitepéquez", "Totonicapán", "Zacapa"] },
+      { id: "hn", iso: "hn", name: "Honduras", flag: "🇭🇳", region: "CA", regionLabel: "Amérique centrale", term: "Départements", subs: ["Atlántida", "Choluteca", "Colón", "Comayagua", "Copán", "Cortés", "El Paraíso", "Francisco Morazán", "Gracias a Dios", "Intibucá", "Islas de la Bahía", "La Paz", "Lempira", "Ocotepeque", "Olancho", "Santa Bárbara", "Valle", "Yoro"] },
+      { id: "ni", iso: "ni", name: "Nicaragua", flag: "🇳🇮", region: "CA", regionLabel: "Amérique centrale", term: "Départements & régions autonomes", subs: ["Boaco", "Carazo", "Chinandega", "Chontales", "Côte caraïbe Nord (RACCN)", "Côte caraïbe Sud (RACCS)", "Estelí", "Granada", "Jinotega", "León", "Madriz", "Managua", "Masaya", "Matagalpa", "Nueva Segovia", "Río San Juan", "Rivas"] },
+      { id: "pa", iso: "pa", name: "Panama", flag: "🇵🇦", region: "CA", regionLabel: "Amérique centrale", term: "Provinces & comarques autochtones", subs: ["Bocas del Toro", "Chiriquí", "Coclé", "Colón", "Darién", "Emberá-Wounaan", "Guna Yala", "Herrera", "Los Santos", "Ngäbe-Buglé", "Panamá", "Panamá Oeste", "Veraguas"] },
+
+      // Amérique du Sud (12)
+      { id: "ar", iso: "ar", name: "Argentine", flag: "🇦🇷", region: "SA", regionLabel: "Amérique du Sud", term: "Provinces & ville autonome", subs: ["Buenos Aires", "Capitale autonome (CABA)", "Catamarca", "Chaco", "Chubut", "Córdoba", "Corrientes", "Entre Ríos", "Formosa", "Jujuy", "La Pampa", "La Rioja", "Mendoza", "Misiones", "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe", "Santiago del Estero", "Tierra del Fuego", "Tucumán"] },
+      { id: "bo", iso: "bo", name: "Bolivie", flag: "🇧🇴", region: "SA", regionLabel: "Amérique du Sud", term: "Départements", subs: ["Beni", "Chuquisaca", "Cochabamba", "La Paz", "Oruro", "Pando", "Potosí", "Santa Cruz", "Tarija"] },
+      { id: "br", iso: "br", name: "Brésil", flag: "🇧🇷", region: "SA", regionLabel: "Amérique du Sud", term: "États & district fédéral", subs: ["Acre", "Alagoas", "Amapá", "Amazonas", "Bahia", "Ceará", "District fédéral", "Espírito Santo", "Goiás", "Maranhão", "Mato Grosso", "Mato Grosso do Sul", "Minas Gerais", "Pará", "Paraíba", "Paraná", "Pernambuco", "Piauí", "Rio de Janeiro", "Rio Grande do Norte", "Rio Grande do Sul", "Rondônia", "Roraima", "Santa Catarina", "São Paulo", "Sergipe", "Tocantins"] },
+      { id: "cl", iso: "cl", name: "Chili", flag: "🇨🇱", region: "SA", regionLabel: "Amérique du Sud", term: "Régions", subs: ["Antofagasta", "Araucanía", "Arica et Parinacota", "Atacama", "Aysén", "Biobío", "Coquimbo", "Los Lagos", "Los Ríos", "Magallanes", "Maule", "Métropolitaine de Santiago", "Ñuble", "O'Higgins", "Tarapacá", "Valparaíso"] },
+      { id: "co", iso: "co", name: "Colombie", flag: "🇨🇴", region: "SA", regionLabel: "Amérique du Sud", term: "Départements & district capital", subs: ["Amazonas", "Antioquia", "Arauca", "Atlántico", "Bogotá (District capital)", "Bolívar", "Boyacá", "Caldas", "Caquetá", "Casanare", "Cauca", "Cesar", "Chocó", "Córdoba", "Cundinamarca", "Guainía", "Guaviare", "Huila", "La Guajira", "Magdalena", "Meta", "Nariño", "Norte de Santander", "Putumayo", "Quindío", "Risaralda", "San Andrés et Providencia", "Santander", "Sucre", "Tolima", "Valle del Cauca", "Vaupés", "Vichada"] },
+      { id: "ec", iso: "ec", name: "Équateur", flag: "🇪🇨", region: "SA", regionLabel: "Amérique du Sud", term: "Provinces", subs: ["Azuay", "Bolívar", "Cañar", "Carchi", "Chimborazo", "Cotopaxi", "El Oro", "Esmeraldas", "Galápagos", "Guayas", "Imbabura", "Loja", "Los Ríos", "Manabí", "Morona-Santiago", "Napo", "Orellana", "Pastaza", "Pichincha", "Santa Elena", "Santo Domingo de los Tsáchilas", "Sucumbíos", "Tungurahua", "Zamora-Chinchipe"] },
+      { id: "gy", iso: "gy", name: "Guyana", flag: "🇬🇾", region: "SA", regionLabel: "Amérique du Sud", term: "Régions", subs: ["Barima-Waini", "Cuyuni-Mazaruni", "Demerara-Mahaica", "East Berbice-Corentyne", "Essequibo Islands-West Demerara", "Mahaica-Berbice", "Pomeroon-Supenaam", "Potaro-Siparuni", "Upper Demerara-Berbice", "Upper Takutu-Upper Essequibo"] },
+      { id: "py", iso: "py", name: "Paraguay", flag: "🇵🇾", region: "SA", regionLabel: "Amérique du Sud", term: "Départements & district capital", subs: ["Alto Paraguay", "Alto Paraná", "Amambay", "Asunción (District capital)", "Boquerón", "Caaguazú", "Caazapá", "Canindeyú", "Central", "Concepción", "Cordillera", "Guairá", "Itapúa", "Misiones", "Ñeembucú", "Paraguarí", "Presidente Hayes", "San Pedro"] },
+      { id: "pe", iso: "pe", name: "Pérou", flag: "🇵🇪", region: "SA", regionLabel: "Amérique du Sud", term: "Départements & province de Lima", subs: ["Amazonas", "Áncash", "Apurímac", "Arequipa", "Ayacucho", "Cajamarca", "Callao", "Cusco", "Huancavelica", "Huánuco", "Ica", "Junín", "La Libertad", "Lambayeque", "Lima", "Loreto", "Madre de Dios", "Moquegua", "Pasco", "Piura", "Puno", "San Martín", "Tacna", "Tumbes", "Ucayali"] },
+      { id: "sr", iso: "sr", name: "Suriname", flag: "🇸🇷", region: "SA", regionLabel: "Amérique du Sud", term: "Districts", subs: ["Brokopondo", "Commewijne", "Coronie", "Marowijne", "Nickerie", "Para", "Paramaribo", "Saramacca", "Sipaliwini", "Wanica"] },
+      { id: "uy", iso: "uy", name: "Uruguay", flag: "🇺🇾", region: "SA", regionLabel: "Amérique du Sud", term: "Départements", subs: ["Artigas", "Canelones", "Cerro Largo", "Colonia", "Durazno", "Flores", "Florida", "Lavalleja", "Maldonado", "Montevideo", "Paysandú", "Río Negro", "Rivera", "Rocha", "Salto", "San José", "Soriano", "Tacuarembó", "Treinta y Tres"] },
+      { id: "ve", iso: "ve", name: "Venezuela", flag: "🇻🇪", region: "SA", regionLabel: "Amérique du Sud", term: "États, district capital & dépendances", subs: ["Amazonas", "Anzoátegui", "Apure", "Aragua", "Barinas", "Bolívar", "Carabobo", "Cojedes", "Delta Amacuro", "Dépendances fédérales", "District capital", "Falcón", "Guárico", "Lara", "Mérida", "Miranda", "Monagas", "Nueva Esparta", "Portuguesa", "Sucre", "Táchira", "Trujillo", "La Guaira", "Yaracuy", "Zulia"] }
+    ];
+
+    const META_KEY = "geocheck_meta_v1";
+    const IDB_NAME = "geocheck_idb_v1";
+    const IDB_STORE = "kv";
+
+    // IndexedDB helper for resilient iOS storage
+    function openIDB() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    async function idbSet(key, val) {
+      const db = await openIDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(val, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch {
+          resolve(false);
+        }
+      });
+    }
+
+    async function idbGet(key) {
+      const db = await openIDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    }
+
+    function setMeta(patch) {
+      try {
+        const cur = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+        const next = Object.assign({}, cur, patch);
+        localStorage.setItem(META_KEY, JSON.stringify(next));
+        idbSet(META_KEY, JSON.stringify(next));
+        return next;
+      } catch {
+        return patch;
+      }
+    }
+
+    function getMeta() {
+      try {
+        return JSON.parse(localStorage.getItem(META_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    async function requestPersistentStorage() {
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          const already = await navigator.storage.persisted();
+          if (!already) await navigator.storage.persist();
+        }
+      } catch {}
+    }
+
+    async function syncFromIDBIfNeeded() {
+      const keys = [
+        "geocheck_eu_save_v1",
+        "geocheck_eu_custom_v1",
+        "geocheck_am_save_v1",
+        "geocheck_am_custom_v1",
+        META_KEY
+      ];
+      let restored = false;
+      for (const k of keys) {
+        const lsVal = localStorage.getItem(k);
+        const idbVal = await idbGet(k);
+        if (!lsVal && idbVal) {
+          localStorage.setItem(k, idbVal);
+          restored = true;
+        } else if (lsVal && !idbVal) {
+          await idbSet(k, lsVal);
+        }
+      }
+      if (restored) {
+        render();
+      }
+    }
+
+    const DATASETS = {
+      EU: {
+        title: "GeoCheck Europe",
+        subtitle: "45 pays • Subdivisions 1er niveau",
+        storageKey: "geocheck_eu_save_v1",
+        customKey: "geocheck_eu_custom_v1",
+        base: EU_COUNTRIES,
+        initialSave: EU_INITIAL_SAVE,
+        filters: [
+          { id: "ALL", label: "Tous" },
+          { id: "EU", label: "UE" },
+          { id: "NON_EU", label: "Hors UE" }
+        ]
+      },
+      AM: {
+        title: "GeoCheck Amériques",
+        subtitle: "19 pays • Am. centrale & du Sud",
+        storageKey: "geocheck_am_save_v1",
+        customKey: "geocheck_am_custom_v1",
+        base: AM_COUNTRIES,
+        initialSave: { checkedSubs: {}, checkedCountries: {} },
+        filters: [
+          { id: "ALL", label: "Tous" },
+          { id: "CA", label: "Centrale" },
+          { id: "SA", label: "du Sud" }
+        ]
+      }
+    };
+
+    let viewMode = "EU"; // EU | AM | BACKUP
+    let activeDataset = "EU";
+    let editMode = false;
+    let filterGroup = "ALL";
+    let searchQuery = "";
+    const selectedByDataset = { EU: EU_COUNTRIES[0]?.id || "", AM: AM_COUNTRIES[0]?.id || "" };
+
+    function loadCustom(dsKey) {
+      const ds = DATASETS[dsKey];
+      try {
+        return Object.assign({ addedCountries: [], deletedCountryIds: [], renamedCountries: {}, renamedSubs: {}, deletedSubs: {}, addedSubs: {} }, JSON.parse(localStorage.getItem(ds.customKey) || "{}"));
+      } catch {
+        return { addedCountries: [], deletedCountryIds: [], renamedCountries: {}, renamedSubs: {}, deletedSubs: {}, addedSubs: {} };
+      }
+    }
+
+    function saveCustom(dsKey, data) {
+      const s = JSON.stringify(data); localStorage.setItem(DATASETS[dsKey].customKey, s); idbSet(DATASETS[dsKey].customKey, s);
+    }
+
+    function getCountries(dsKey) {
+      const ds = DATASETS[dsKey];
+      const custom = loadCustom(dsKey);
+      const deleted = new Set(custom.deletedCountryIds || []);
+      return ds.base.filter(c => !deleted.has(c.id)).concat(custom.addedCountries || []).map(c => {
+        const ren = custom.renamedCountries?.[c.id];
+        const delSubs = new Set(custom.deletedSubs?.[c.id] || []);
+        const renSubs = custom.renamedSubs?.[c.id] || {};
+        const extraSubs = custom.addedSubs?.[c.id] || [];
+        return Object.assign({}, c, {
+          name: ren?.name || c.name,
+          term: ren?.term || c.term,
+          subs: c.subs.filter(s => !delSubs.has(s)).map(s => renSubs[s] || s).concat(extraSubs)
+        });
+      });
+    }
+
+    function loadSave(dsKey) {
+      const ds = DATASETS[dsKey];
+      const countries = getCountries(dsKey);
+      const fallbackSubs = {};
+      const fallbackCountries = {};
+      for (const c of countries) {
+        fallbackSubs[c.id] = Array.isArray(ds.initialSave?.checkedSubs?.[c.id]) ? [...ds.initialSave.checkedSubs[c.id]] : [];
+        fallbackCountries[c.id] = Boolean(ds.initialSave?.checkedCountries?.[c.id]);
+      }
+      try {
+        const parsed = JSON.parse(localStorage.getItem(ds.storageKey) || "null");
+        if (!parsed) return { checkedSubs: fallbackSubs, checkedCountries: fallbackCountries };
+        return {
+          checkedSubs: Object.assign(fallbackSubs, parsed.checkedSubs || {}),
+          checkedCountries: Object.assign(fallbackCountries, parsed.checkedCountries || {})
+        };
+      } catch {
+        return { checkedSubs: fallbackSubs, checkedCountries: fallbackCountries };
+      }
+    }
+
+    function saveProgress(dsKey, data) {
+      const s = JSON.stringify(data); localStorage.setItem(DATASETS[dsKey].storageKey, s); idbSet(DATASETS[dsKey].storageKey, s);
+    }
+
+    function flagImg(c, hero = false) {
+      const cls = hero ? "flag-hero" : "flag-sm";
+      return `<img class="${cls}" src="https://flagcdn.com/w80/${c.iso}.png" alt="${c.name}" loading="lazy" onerror="this.outerHTML='<span style=\'font-size:${hero?34:20}px\'>${c.flag || "🏳️"}</span>'" />`;
+    }
+
+    function openDrawer() {
+      renderDrawer();
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("drawer").classList.add("open");
+    }
+    function closeDrawer() {
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("drawer").classList.remove("open");
+    }
+
+    function renderStats() {
+      const countries = getCountries(activeDataset);
+      const prog = loadSave(activeDataset);
+      const totalSubs = countries.reduce((n, c) => n + c.subs.length, 0);
+      const doneSubs = countries.reduce((n, c) => n + (prog.checkedSubs[c.id] || []).length, 0);
+      const doneCountries = countries.filter(c => prog.checkedCountries[c.id] || (prog.checkedSubs[c.id] || []).length === c.subs.length).length;
+      const pct = totalSubs ? Math.round((doneSubs / totalSubs) * 100) : 0;
+      document.getElementById("statCountries").textContent = `${doneCountries}/${countries.length}`;
+      document.getElementById("statSubs").textContent = `${doneSubs}/${totalSubs} (${pct}%)`;
+      document.getElementById("statBar").style.width = `${pct}%`;
+    }
+
+    function renderDrawer() {
+      const ds = DATASETS[activeDataset];
+      const filtersEl = document.getElementById("subFilters");
+      filtersEl.innerHTML = ds.filters.map(f => `<button class="mini ${filterGroup === f.id ? "active" : ""}" data-f="${f.id}">${f.label}</button>`).join("");
+      filtersEl.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { filterGroup = b.dataset.f; renderDrawer(); }));
+
+      const q = searchQuery.trim().toLowerCase();
+      const prog = loadSave(activeDataset);
+      const list = getCountries(activeDataset).filter(c => {
+        if (activeDataset === "EU") {
+          if (filterGroup === "EU" && !c.eu) return false;
+          if (filterGroup === "NON_EU" && c.eu) return false;
+        } else {
+          if (filterGroup !== "ALL" && c.region !== filterGroup) return false;
+        }
+        if (!q) return true;
+        return c.name.toLowerCase().includes(q) || c.subs.some(s => s.toLowerCase().includes(q));
+      });
+
+      const drawerList = document.getElementById("drawerList");
+      drawerList.innerHTML = list.map(c => {
+        const done = (prog.checkedSubs[c.id] || []).length;
+        const active = c.id === selectedByDataset[activeDataset];
+        return `<div class="drawer-item ${active ? "active" : ""}" data-id="${c.id}">${flagImg(c, false)}<div><div style="font-weight:700">${c.name}</div><div style="font-size:11px;color:var(--muted)">${c.term}</div></div><strong>${done}/${c.subs.length}</strong></div>`;
+      }).join("");
+
+      drawerList.querySelectorAll(".drawer-item").forEach(el => {
+        el.addEventListener("click", () => {
+          selectedByDataset[activeDataset] = el.dataset.id;
+          viewMode = activeDataset;
+          closeDrawer();
+          render();
+        });
+      });
+    }
+
+    function renderBackupView() {
+      const content = document.getElementById("contentView");
+      const meta = getMeta();
+      const lastStr = meta.lastBackup
+        ? new Date(meta.lastBackup).toLocaleString("fr-FR")
+        : "Aucune sauvegarde exportée";
+
+      content.innerHTML = `
+        <div class="backup-card">
+          <h2 style="margin:0;font-size:18px;">Sauvegarde anti-effacement Safari</h2>
+          <p style="margin:0;font-size:13px;color:var(--muted);">
+            Vos données sont stockées en double dans <strong>localStorage</strong> et <strong>IndexedDB</strong>.
+            Pour une sécurité totale sur iOS, exportez régulièrement le fichier complet dans <em>Fichiers / iCloud Drive</em>.
+          </p>
+          <div style="font-size:12px;color:#fde68a;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);padding:10px 12px;border-radius:10px;">
+            Dernier export complet : <strong>${lastStr}</strong>
+          </div>
+          <button id="expAllBtn" style="background:linear-gradient(135deg,#059669,#10b981);color:#0b1120;border:none;">
+            📦 Export complet (Europe + Amériques + éditions)
+          </button>
+          <div class="country-btns">
+            <button id="expEuBtn">💾 Export Europe seul</button>
+            <button id="expAmBtn">💾 Export Amériques seul</button>
+          </div>
+          <label class="btn">📂 Importer un JSON (complet ou simple)<input type="file" id="impJsonInput" accept="application/json" hidden /></label>
+        </div>
+      `;
+
+      const dlJson = (obj, filename, updateTimestamp = false) => {
+        const blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        if (updateTimestamp) {
+          setMeta({ lastBackup: Date.now() });
+          renderBackupView();
+        }
+      };
+
+      document.getElementById("expAllBtn").addEventListener("click", () => {
+        const bundle = {
+          app: "GeoCheck",
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          EU: { save: loadSave("EU"), custom: loadCustom("EU") },
+          AM: { save: loadSave("AM"), custom: loadCustom("AM") }
+        };
+        dlJson(bundle, "geocheck-sauvegarde-complete.json", true);
+      });
+
+      document.getElementById("expEuBtn").addEventListener("click", () => dlJson(loadSave("EU"), "geocheck-europe.json", false));
+      document.getElementById("expAmBtn").addEventListener("click", () => dlJson(loadSave("AM"), "geocheck-ameriques.json", false));
+
+      document.getElementById("impJsonInput").addEventListener("change", (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const data = JSON.parse(r.result);
+            if (data.version === 2 && (data.EU || data.AM)) {
+              if (data.EU?.custom) saveCustom("EU", data.EU.custom);
+              if (data.EU?.save) saveProgress("EU", data.EU.save);
+              if (data.AM?.custom) saveCustom("AM", data.AM.custom);
+              if (data.AM?.save) saveProgress("AM", data.AM.save);
+              setMeta({ lastBackup: Date.now() });
+              alert("Sauvegarde complète restaurée (Europe + Amériques + éditions).");
+              viewMode = activeDataset;
+              render();
+              return;
+            }
+            if (data.checkedSubs) {
+              const cur = loadSave(activeDataset);
+              cur.checkedSubs = Object.assign(cur.checkedSubs, data.checkedSubs);
+              cur.checkedCountries = Object.assign(cur.checkedCountries, data.checkedCountries || {});
+              saveProgress(activeDataset, cur);
+              alert("Import simple réussi.");
+              viewMode = activeDataset;
+              render();
+            } else {
+              alert("Format JSON non reconnu.");
+            }
+          } catch { alert("JSON invalide."); }
+        };
+        r.readAsText(file);
+      });
+    }
+
+    function render() {
+      document.querySelectorAll(".bottom-nav .nav-btn").forEach(btn => {
+        const ds = btn.dataset.dataset;
+        btn.classList.toggle("active", (ds && ds === viewMode));
+      });
+
+      if (viewMode === "BACKUP") {
+        document.getElementById("appTitle").textContent = "Sauvegarde";
+        document.getElementById("appSubtitle").textContent = "JSON • iCloud / Fichiers";
+        renderBackupView();
+        return;
+      }
+
+      activeDataset = viewMode;
+      const ds = DATASETS[activeDataset];
+      document.getElementById("appTitle").textContent = ds.title;
+      document.getElementById("appSubtitle").textContent = ds.subtitle;
+      renderStats();
+
+      const countries = getCountries(activeDataset);
+      const country = countries.find(c => c.id === selectedByDataset[activeDataset]) || countries[0];
+      if (!country) return;
+      selectedByDataset[activeDataset] = country.id;
+
+      const prog = loadSave(activeDataset);
+      const checkedSet = new Set(prog.checkedSubs[country.id] || []);
+      const done = checkedSet.size;
+      const total = country.subs.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      const content = document.getElementById("contentView");
+      content.innerHTML = `
+        <section class="edit-box">
+          <div style="font-weight:800;color:#fde68a;font-size:13px;">Mode édition (isolé)</div>
+          <div class="edit-grid-2">
+            <input type="text" id="editCName" value="${country.name.replaceAll('"', '&quot;')}" placeholder="Nom du pays" />
+            <input type="text" id="editCTerm" value="${country.term.replaceAll('"', '&quot;')}" placeholder="Type" />
+          </div>
+          <div class="country-btns">
+            <button id="saveCMeta" class="mini">💾 Renommer pays</button>
+            <button id="delCountry" class="mini danger">🗑️ Supprimer pays</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="newSubVal" placeholder="Nouvelle subdivision / région..." />
+            <button id="addSubBtn" class="mini" style="background:#059669;border-color:transparent;">+ Ajouter</button>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);width:100%;margin:4px 0;" />
+          <div style="font-weight:700;font-size:12px;color:#fde68a;">+ Ajouter un pays</div>
+          <div class="edit-grid-2">
+            <input type="text" id="addCName" placeholder="Nom du pays" />
+            <input type="text" id="addCIso" placeholder="ISO (ex: fr, mx)" />
+          </div>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="addCTerm" placeholder="Type (ex: Régions)" />
+            <button id="addCBtn" class="mini" style="background:#2563eb;border-color:transparent;">Ajouter pays</button>
+          </div>
+        </section>
+
+        <section class="country-card">
+          <div class="country-top">
+            ${flagImg(country, true)}
+            <div>
+              <h2 class="country-name">${country.name}</h2>
+              <div class="country-meta">${country.term} • ${done}/${total} (${pct}%)</div>
+            </div>
+          </div>
+          <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <div class="country-btns">
+            <button id="checkAllBtn">✓ Tout cocher</button>
+            <button id="uncheckAllBtn">✕ Tout décocher</button>
+          </div>
+        </section>
+
+        <section class="sub-list">
+          ${country.subs.map(sub => {
+            const isChecked = checkedSet.has(sub);
+            return `
+              <label class="sub-row ${isChecked ? "checked" : ""}">
+                <input type="checkbox" ${isChecked ? "checked" : ""} data-sub="${encodeURIComponent(sub)}" />
+                <span class="sub-title">${sub}</span>
+                <span class="sub-edit-btns">
+                  <button type="button" class="mini ren-sub" data-sub="${encodeURIComponent(sub)}">✏️</button>
+                  <button type="button" class="mini danger del-sub" data-sub="${encodeURIComponent(sub)}">✕</button>
+                </span>
+              </label>
+            `;
+          }).join("")}
+        </section>
+      `;
+
+      content.querySelectorAll(".sub-row input[type='checkbox']").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const sub = decodeURIComponent(cb.dataset.sub);
+          const cur = new Set(prog.checkedSubs[country.id] || []);
+          if (cb.checked) cur.add(sub); else cur.delete(sub);
+          prog.checkedSubs[country.id] = Array.from(cur);
+          prog.checkedCountries[country.id] = prog.checkedSubs[country.id].length === country.subs.length;
+          saveProgress(activeDataset, prog);
+          render();
+        });
+      });
+
+      document.getElementById("checkAllBtn").addEventListener("click", () => {
+        prog.checkedSubs[country.id] = [...country.subs];
+        prog.checkedCountries[country.id] = true;
+        saveProgress(activeDataset, prog); render();
+      });
+      document.getElementById("uncheckAllBtn").addEventListener("click", () => {
+        prog.checkedSubs[country.id] = [];
+        prog.checkedCountries[country.id] = false;
+        saveProgress(activeDataset, prog); render();
+      });
+
+      if (editMode) {
+        const custom = loadCustom(activeDataset);
+        document.getElementById("saveCMeta").addEventListener("click", () => {
+          custom.renamedCountries[country.id] = {
+            name: document.getElementById("editCName").value.trim() || country.name,
+            term: document.getElementById("editCTerm").value.trim() || country.term
+          };
+          saveCustom(activeDataset, custom); render();
+        });
+        document.getElementById("delCountry").addEventListener("click", () => {
+          if (!confirm(`Supprimer "${country.name}" ?`)) return;
+          custom.addedCountries = (custom.addedCountries || []).filter(x => x.id !== country.id);
+          if (!custom.deletedCountryIds.includes(country.id)) custom.deletedCountryIds.push(country.id);
+          saveCustom(activeDataset, custom);
+          selectedByDataset[activeDataset] = getCountries(activeDataset)[0]?.id || "";
+          render();
+        });
+        document.getElementById("addSubBtn").addEventListener("click", () => {
+          const val = document.getElementById("newSubVal").value.trim();
+          if (!val) return;
+          custom.addedSubs[country.id] = custom.addedSubs[country.id] || [];
+          if (!custom.addedSubs[country.id].includes(val) && !country.subs.includes(val)) {
+            custom.addedSubs[country.id].push(val);
+            saveCustom(activeDataset, custom); render();
+          }
+        });
+        document.getElementById("addCBtn").addEventListener("click", () => {
+          const name = document.getElementById("addCName").value.trim();
+          if (!name) return;
+          const iso = (document.getElementById("addCIso").value.trim() || "un").toLowerCase();
+          const term = document.getElementById("addCTerm").value.trim() || "Subdivisions";
+          const id = "custom_" + Date.now();
+          custom.addedCountries.push({ id, iso, name, flag: "🏳️", eu: false, region: "SA", regionLabel: "Amérique du Sud", term, subs: [] });
+          saveCustom(activeDataset, custom);
+          selectedByDataset[activeDataset] = id;
+          render();
+        });
+        content.querySelectorAll(".ren-sub").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const oldName = decodeURIComponent(btn.dataset.sub);
+            const next = prompt("Nouveau nom :", oldName);
+            if (!next || !next.trim() || next.trim() === oldName) return;
+            custom.renamedSubs[country.id] = custom.renamedSubs[country.id] || {};
+            custom.renamedSubs[country.id][oldName] = next.trim();
+            saveCustom(activeDataset, custom); render();
+          });
+        });
+        content.querySelectorAll(".del-sub").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const subName = decodeURIComponent(btn.dataset.sub);
+            custom.addedSubs[country.id] = (custom.addedSubs[country.id] || []).filter(s => s !== subName);
+            custom.deletedSubs[country.id] = custom.deletedSubs[country.id] || [];
+            if (!custom.deletedSubs[country.id].includes(subName)) custom.deletedSubs[country.id].push(subName);
+            prog.checkedSubs[country.id] = (prog.checkedSubs[country.id] || []).filter(s => s !== subName);
+            saveCustom(activeDataset, custom); saveProgress(activeDataset, prog); render();
+          });
+        });
+      }
+    }
+
+    document.getElementById("openDrawerBtn").addEventListener("click", openDrawer);
+    document.getElementById("navDrawerBtn").addEventListener("click", openDrawer);
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+    document.getElementById("drawerSearch").addEventListener("input", (e) => { searchQuery = e.target.value; renderDrawer(); });
+
+    const editBtn = document.getElementById("editModeBtn");
+    editBtn.addEventListener("click", () => {
+      editMode = !editMode;
+      document.body.classList.toggle("edit-mode", editMode);
+      editBtn.classList.toggle("active", editMode);
+      render();
+    });
+
+    document.querySelectorAll(".bottom-nav .nav-btn[data-dataset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        viewMode = btn.dataset.dataset;
+        filterGroup = "ALL";
+        render();
+      });
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    render();
+    requestPersistentStorage();
+    syncFromIDBIfNeeded();
+  </script>
+</body>
+</html>
